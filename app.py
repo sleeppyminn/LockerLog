@@ -5,7 +5,7 @@ from db import query, close_db, get_db
 from models import create_user
 from services import rentals, campus as campus_map
 from services.rentals import RuleError
-from services.fees import get_rate_per_day, compute_assignment
+from services.fees import get_rate_per_day, compute_assignment, months_available
 from datetime import date
 
 app = Flask(__name__)
@@ -46,7 +46,7 @@ def login():
         user = create_user(row) if row else None
         if user and user.verify_password(request.form["password"]):
             session["school_id"] = user.school_id
-            # Show "Welcome <name>!" in the login card, then login.js moves on to next_url
+            # Show the big "Welcome, <name>" heading (glyph-sand.js), then login.js moves on to next_url
             return render_template("login.html", welcome=user, next_url=user.dashboard_route())
         flash("Incorrect ID number or password", "error")
     return render_template("login.html")
@@ -70,15 +70,7 @@ def campus_building(slug):
     if not building:
         abort(404)
     rows = query("SELECT * FROM lockers WHERE building=%s ORDER BY floor, locker_id", (building["name"],))
-    counts, floors = campus_map.empty_counts(), {}
-    for row in rows:
-        row["group"] = campus_map.group_of(row["status"])
-        counts[row["group"]] += 1
-        counts["total"] += 1
-        floor = floors.setdefault(row["floor"], {"lockers": [], **campus_map.empty_counts()})
-        floor["lockers"].append(row)
-        floor[row["group"]] += 1
-        floor["total"] += 1
+    counts, floors = campus_map.floors_of(rows)
     return render_template("campus_building.html", cm=campus_map, slug=slug.lower(),
                            building=building, counts=counts, floors=floors)
 
@@ -92,9 +84,19 @@ def lockers():
 @needs("request_locker")
 def request_locker(locker_id):
     sems = query("SELECT * FROM semesters WHERE date_end > CURDATE() ORDER BY date_start")
+    # Monthly plan: months run within the current (or next) semester
+    current = sems[0] if sems else None
+    max_months = months_available(current, date.today()) if current else 0
     if request.method == "POST":
         try:
-            rentals.submit_request(g.user, locker_id, request.form["semester_id"])
+            plan = request.form.get("plan", "Semester")
+            if plan == "Monthly":
+                if not current:
+                    raise RuleError("No semester is open for renting")
+                semester_id, months = current["semester_id"], request.form.get("months", type=int)
+            else:
+                semester_id, months = request.form.get("semester_id", ""), None
+            rentals.submit_request(g.user, locker_id, semester_id, plan, months)
             flash("Request submitted. Wait for the administrator's decision.", "success")
             return redirect("/my-locker")
         except RuleError as e:
@@ -104,14 +106,16 @@ def request_locker(locker_id):
     slug = campus_map.slug_for(loc["building"]) if loc else None
     back_url = url_for("campus_building", slug=slug) if slug else url_for("campus")
     return render_template("request_form.html", locker_id=locker_id, semesters=sems,
+                           current=current, max_months=max_months,
                            rate=get_rate_per_day(), back_url=back_url)
 
 @app.route("/api/fee")                      # fee preview (prorated from today)
 @needs("request_locker")
 def fee_preview():
     sem = query("SELECT * FROM semesters WHERE semester_id=%s", (request.args.get("semester_id"),), one=True)
+    months = request.args.get("months", type=int) if request.args.get("plan") == "Monthly" else None
     try:
-        start, end, days, fee = compute_assignment(sem, date.today(), get_rate_per_day())
+        start, end, days, fee = compute_assignment(sem, date.today(), get_rate_per_day(), months)
         return jsonify(start=str(start), end=str(end), days=days, fee=str(fee))
     except (ValueError, TypeError):
         return jsonify(error="Semester has already ended"), 400
@@ -120,7 +124,8 @@ def fee_preview():
 @needs("view_own_locker")
 def my_locker():
     uid = g.user.school_id
-    asg = query("SELECT a.*, s.school_year, s.term, l.building, l.floor FROM assignments a "
+    asg = query("SELECT a.*, s.school_year, s.term, l.building, l.floor, r.plan, r.months FROM assignments a "
+                "JOIN rental_requests r ON r.request_id=a.request_id "
                 "JOIN semesters s ON s.semester_id=a.semester_id "
                 "JOIN lockers l ON l.locker_id=a.locker_id "
                 "WHERE a.school_id=%s AND a.status IN ('Active','Expired')", (uid,), one=True)
@@ -173,7 +178,8 @@ def admin_decide(request_id, decision):
 def admin_release(assignment_id):
     try: rentals.release_assignment(g.user, assignment_id); flash("Locker released.", "success")
     except RuleError as e: flash(str(e), "error")
-    return redirect("/admin/lockers")
+    back = request.form.get("back", "")
+    return redirect(back if back.startswith("/admin/lockers") else "/admin/lockers")
 
 @app.route("/admin/settings", methods=["GET", "POST"])
 @needs("manage_lockers")
@@ -195,31 +201,30 @@ def admin_settings():
     return render_template("admin/settings.html", rate=get_rate_per_day(),
                            semesters=query("SELECT * FROM semesters ORDER BY date_start"))
 
-# ---------- Maintenance ----------
-@app.route("/maintenance", methods=["GET", "POST"])
-@needs("set_maintenance_status")
-def maintenance():
-    rentals.expire_assignments()
-    if request.method == "POST":
-        try: rentals.set_maintenance_status(g.user, request.form["locker_id"], request.form["status"]); flash("Updated.", "success")
-        except RuleError as e: flash(str(e), "error")
-    where, params = ["1=1"], []
-    for col in ("building", "floor", "status"):
-        if request.args.get(col):
-            where.append(f"{col}=%s"); params.append(request.args[col])
-    rows = query(f"SELECT * FROM lockers WHERE {' AND '.join(where)} ORDER BY building, floor, locker_id", params)
-    return render_template("maintenance.html", lockers=rows)
-
-
 # ---------- Administrator: lockers and log ----------
 @app.route("/admin/lockers", methods=["GET", "POST"])
 @needs("manage_lockers")
 def admin_lockers():
+    """One building at a time, drawn as cabinets; clicking a door opens its actions panel."""
     import mysql.connector
     rentals.expire_assignments()
-    db = get_db()
+    names = [campus_map.BUILDINGS[slug]["name"] for slug in campus_map.CARD_ORDER]
+    current = request.args.get("building")
+    if current not in names:
+        current = names[0]
     if request.method == "POST":
         action, lid = request.form["action"], request.form["locker_id"].strip()
+        # after add / edit, show the building the locker is now in
+        target = request.form.get("building") if request.form.get("building") in names else current
+        back = url_for("admin_lockers", building=target)
+        if action == "status":                       # Under Maintenance <-> Available
+            try:
+                rentals.set_maintenance_status(g.user, lid, request.form["status"])
+                flash(f"{lid} is now {request.form['status']}.", "success")
+            except RuleError as e:
+                flash(str(e), "error")
+            return redirect(back)
+        db = get_db()
         cur = db.cursor()
         try:
             if action == "add":
@@ -232,9 +237,12 @@ def admin_lockers():
                 cur.execute("DELETE FROM lockers WHERE locker_id=%s AND status='Available'", (lid,))
                 if cur.rowcount == 0:
                     raise RuleError("Only an Available locker can be removed")
+            else:
+                abort(400)
             db.commit()
-            rentals.log_action(g.user.school_id, f"locker_{action}", lid)
-            flash(f"Locker {action} done.", "success")
+            rentals.log_action(g.user.school_id, f"locker_{action}", lid if action != "delete" else None)
+            done = {"add": "added", "edit": "updated", "delete": "removed"}[action]
+            flash(f"Locker {lid} {done}.", "success")
         except mysql.connector.IntegrityError:
             db.rollback()
             flash("Cannot save: duplicate locker ID, or the locker already has history.", "error")
@@ -243,16 +251,15 @@ def admin_lockers():
             flash(str(e), "error")
         finally:
             cur.close()
-        return redirect("/admin/lockers")
-    where, params = ["1=1"], []
-    for col in ("building", "floor", "status"):
-        if request.args.get(col):
-            where.append(f"l.{col}=%s"); params.append(request.args[col])
-    rows = query("SELECT l.*, a.assignment_id, a.school_id AS holder, a.date_end "
+        return redirect(back)
+    rows = query("SELECT l.*, a.assignment_id, a.school_id AS holder, u.name AS holder_name, a.date_end "
                  "FROM lockers l LEFT JOIN assignments a ON a.locker_id=l.locker_id "
-                 "AND a.status IN ('Active','Expired') "
-                 f"WHERE {' AND '.join(where)} ORDER BY l.building, l.floor, l.locker_id", params)
-    return render_template("admin/lockers.html", lockers=rows)
+                 "AND a.status IN ('Active','Expired') LEFT JOIN users u ON u.school_id=a.school_id "
+                 "WHERE l.building=%s ORDER BY l.floor, l.locker_id", (current,))
+    counts, floors = campus_map.floors_of(rows)
+    totals = {r["building"]: r["n"] for r in query("SELECT building, COUNT(*) AS n FROM lockers GROUP BY building")}
+    return render_template("admin/lockers.html", buildings=names, current=current, totals=totals,
+                           counts=counts, floors=floors, groups=campus_map.GROUPS)
 
 
 @app.route("/admin/log")

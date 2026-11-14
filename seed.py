@@ -26,8 +26,6 @@ for semester in [
 
 # Sample accounts - palitan ang passwords (dapat may capital letter at special character)
 users = [("2025-2-00001", "Sample Student", "student@lpu.test", "Student#123", "Student"),
-         ("EMP-0001", "Sample Professor", "prof@lpu.test", "Prof#12345", "Professor/Staff"),
-         ("MNT-0001", "Sample Maintenance", "mnt@lpu.test", "Maint#12345", "Maintenance"),
          ("ADM-0001", "Sample Admin", "admin@lpu.test", "Admin#12345", "Administrator")]
 for sid, name, email, pw, role in users:
     cur.execute("INSERT IGNORE INTO users VALUES (%s,%s,%s,%s,%s)",

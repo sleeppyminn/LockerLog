@@ -7,7 +7,7 @@ CREATE TABLE users (
     email         VARCHAR(120) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
     role          VARCHAR(20)  NOT NULL DEFAULT 'Student',
-    CHECK (role IN ('Student','Professor/Staff','Maintenance','Administrator'))
+    CHECK (role IN ('Student','Administrator'))
 ) ENGINE=InnoDB;
 
 CREATE TABLE lockers (
@@ -45,12 +45,16 @@ CREATE TABLE rental_requests (
     semester_id    VARCHAR(20) NOT NULL,
     date_submitted DATE        NOT NULL DEFAULT (CURRENT_DATE),
     status         VARCHAR(10) NOT NULL DEFAULT 'Pending',
+    plan           VARCHAR(10) NOT NULL DEFAULT 'Semester',   -- rent per semester or per month
+    months         TINYINT     NULL,                          -- only for the Monthly plan
     -- MySQL has no partial indexes: these are NULL unless the row is Pending
     pending_user   VARCHAR(20) GENERATED ALWAYS AS
                    (IF(status = 'Pending', school_id, NULL)) STORED,
     pending_locker VARCHAR(20) GENERATED ALWAYS AS
                    (IF(status = 'Pending', locker_id, NULL)) STORED,
     CHECK (status IN ('Pending','Approved','Rejected','Cancelled')),
+    CHECK (plan IN ('Semester','Monthly')),
+    CHECK ((plan = 'Monthly' AND months BETWEEN 1 AND 12) OR (plan = 'Semester' AND months IS NULL)),
     UNIQUE KEY one_pending_request_per_user   (pending_user),
     UNIQUE KEY one_pending_request_per_locker (pending_locker),
     FOREIGN KEY (school_id)   REFERENCES users(school_id),

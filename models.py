@@ -25,7 +25,7 @@ class User:
 
 
 class Borrower(User):
-    """Shared behavior of users who can rent a locker."""
+    """Shared behavior of users who can rent a locker (the renter)."""
     def permissions(self):
         return {"view_availability", "request_locker", "cancel_request", "view_own_locker"}
     def dashboard_route(self):
@@ -36,28 +36,17 @@ class Student(Borrower):
     ROLE = "Student"
 
 
-class ProfessorStaff(Borrower):
-    ROLE = "Professor/Staff"
-
-
-class Maintenance(User):
-    ROLE = "Maintenance"
-    def permissions(self):
-        return {"view_availability", "set_maintenance_status"}
-    def dashboard_route(self):
-        return "/maintenance"
-
-
 class Administrator(User):
     ROLE = "Administrator"
     def permissions(self):
         return {"view_availability", "manage_lockers", "review_requests",
-                "release_locker", "view_usage", "view_activity_log"}
+                "release_locker", "view_usage", "view_activity_log", "set_maintenance_status"}
     def dashboard_route(self):
         return "/admin"
 
 
-USER_CLASSES = {c.ROLE: c for c in (Student, ProfessorStaff, Maintenance, Administrator)}
+# Two kinds of account: the renter (Student) and the administrator
+USER_CLASSES = {c.ROLE: c for c in (Student, Administrator)}
 
 def create_user(row):                    # builds the right subclass from a database row
     return USER_CLASSES[row["role"]](row["school_id"], row["name"],
