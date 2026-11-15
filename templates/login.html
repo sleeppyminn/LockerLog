@@ -43,9 +43,9 @@
         <div>
           <label for="school_id" class="mb-1.5 block text-sm font-medium text-ink/80">School ID number</label>
           <input id="school_id" name="school_id" required autofocus autocomplete="username"
-                 autocapitalize="characters" spellcheck="false" placeholder="2025-2-00001"
+                 autocapitalize="characters" spellcheck="false"
                  value="{{ request.form.school_id or '' }}"
-                 class="{{ input_class }} placeholder:font-mono">
+                 class="{{ input_class }}">
         </div>
         <div>
           <label for="password" class="mb-1.5 block text-sm font-medium text-ink/80">Password</label>
