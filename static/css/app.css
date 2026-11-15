@@ -1,0 +1,333 @@
+/* Small custom CSS on top of Tailwind (app shell only). */
+
+/* Theme colours as RGB channels, read by the Tailwind config in base.html
+   (maroon-*, brand-*, gold-*). Override them on a wrapper to retint a page. */
+:root {
+  --c-maroon-700: 74 24 32;    /* #4a1820 */
+  --c-maroon-800: 61 17 24;    /* #3d1118 */
+  --c-maroon-900: 46 11 16;    /* #2e0b10 */
+  --c-brand-500: 166 42 57;    /* #a62a39 */
+  --c-brand-600: 139 30 43;    /* #8b1e2b */
+  --c-gold-300: 227 199 102;   /* #e3c766 */
+  --c-gold-500: 201 162 39;    /* #c9a227 */
+  --c-offwhite: 250 249 247;   /* #faf9f7 */
+  --c-ink: 26 29 41;           /* #1a1d29 */
+  --c-mute: 91 96 112;         /* #5b6070 */
+  --c-line: 217 219 225;       /* #d9dbe1 */
+}
+
+/* ---------- Locker status colours ----------
+   Every status also has its own icon / marker shape, so colour is never the only cue.
+   Default: green = available, red = occupied, gray = unavailable.
+   Color-blind mode (html[data-cvd="on"], switched in Settings or the menu, saved in the
+   browser): blue / orange from the Okabe-Ito palette, which stay distinct for red-green
+   (protanopia, deuteranopia) and blue-yellow (tritanopia) colour blindness. */
+:root {
+  --st-ok: #16a34a;        --st-ok-ink: #15803d;   --st-ok-bg: #f0fdf4;   --st-ok-soft: #dcfce7;   --st-ok-line: #bbf7d0;
+  --st-busy: #dc2626;      --st-busy-ink: #b91c1c; --st-busy-bg: #fef6f6; --st-busy-soft: #fee2e2; --st-busy-line: #fecaca;
+}
+html[data-cvd="on"] {
+  --st-ok: #0072b2;        --st-ok-ink: #005b8f;   --st-ok-bg: #eef6fc;   --st-ok-soft: #d4e9f7;   --st-ok-line: #a9d1ec;
+  --st-busy: #d55e00;      --st-busy-ink: #a84a00; --st-busy-bg: #fff5ed; --st-busy-soft: #fde2cc; --st-busy-line: #f5c39b;
+}
+.status-ok-text { color: var(--st-ok-ink); }
+/* Legend words follow the palette ("Green" / "Blue") */
+.cvd-only { display: none; }
+html[data-cvd="on"] .cvd-only { display: inline; }
+html[data-cvd="on"] .cvd-hide { display: none; }
+/* Status badges (ui.html) take the palette too */
+html[data-cvd="on"] .badge-positive { background: var(--st-ok-bg); color: var(--st-ok-ink); --tw-ring-color: var(--st-ok-line); }
+html[data-cvd="on"] .badge-positive > span { background: var(--st-ok); }
+html[data-cvd="on"] .badge-active   { background: var(--st-busy-bg); color: var(--st-busy-ink); --tw-ring-color: var(--st-busy-line); }
+html[data-cvd="on"] .badge-active > span { background: var(--st-busy); }
+
+/* On / off switch (color-blind mode) */
+.cvd-switch {
+  position: relative;
+  display: inline-flex;
+  height: 1.5rem;
+  width: 2.75rem;
+  flex-shrink: 0;
+  cursor: pointer;
+  border-radius: 999px;
+  background: rgb(var(--c-ink) / 0.18);
+  transition: background-color 180ms ease;
+}
+.cvd-switch::after {
+  content: "";
+  position: absolute;
+  top: 0.1875rem;
+  left: 0.1875rem;
+  height: 1.125rem;
+  width: 1.125rem;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.cvd-switch[aria-checked="true"] { background: rgb(var(--c-brand-600)); }
+.cvd-switch[aria-checked="true"]::after { transform: translateX(1.25rem); }
+.cvd-switch:focus { outline: none; }
+.cvd-switch:focus-visible { box-shadow: 0 0 0 3px rgb(var(--c-brand-600) / 0.3); }
+@media (prefers-reduced-motion: reduce) { .cvd-switch, .cvd-switch::after { transition: none; } }
+
+/* ---------- Cream Christmas theme: every signed-in page (layouts/app.html) ----------
+   Warm cream paper, dark forest ink, muted burgundy actions, candlelight gold, forest green
+   for the deep panels that used to be maroon. Retints every Tailwind maroon/brand/gold class. */
+.theme-cream {
+  --c-maroon-700: 34 96 64;    /* #226040 forest */
+  --c-maroon-800: 26 78 52;    /* #1a4e34 */
+  --c-maroon-900: 18 58 38;    /* #123a26 */
+  --c-brand-500: 142 36 52;    /* #8e2434 burgundy */
+  --c-brand-600: 118 24 40;    /* #761828 */
+  --c-gold-300: 232 188 92;    /* #e8bc5c gold */
+  --c-gold-500: 200 144 40;    /* #c89028 */
+  --c-offwhite: 244 236 220;   /* #f4ecdc cream */
+  --c-ink: 24 30 26;           /* #181e1a */
+  --c-mute: 78 86 80;          /* #4e5650 */
+  --c-line: 205 192 168;       /* #cdc0a8 warm outline */
+  --cream: #f4ecdc;
+  --cream-2: #fbf6eb;
+  --ink: #181e1a;
+  --ink-soft: #4e5650;
+  --forest: #1d6a43;
+  --burgundy: #761828;
+  --hair: rgba(24, 30, 26, 0.22);
+  background: var(--cream);
+}
+/* Bolder outlines on cards and tables in the theme */
+.theme-cream .rounded-2xl.border-line { border-width: 1.5px; }
+
+/* Minimal: no repeating word pattern behind the glass cards in the cream theme */
+.theme-cream .glass-backdrop::after { display: none; }
+
+/* Snow behind every page (static/js/pixel-snow.js) */
+.app-snow { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+
+/* ---------- Top bar: hamburger + wordmark (all signed-in pages) ---------- */
+.app-bar {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+}
+.app-bar.is-overlay { position: absolute; inset: 0 0 auto 0; }   /* landing: floats over the hero */
+@media (min-width: 640px) { .app-bar { padding: 1.5rem 2rem; } }
+.app-menu {
+  display: grid;
+  place-items: center;
+  height: 2.75rem;
+  width: 2.75rem;
+  border-radius: 999px;
+  color: var(--ink);
+  transition: background-color 200ms ease;
+}
+.app-menu:hover { background: rgba(35, 44, 39, 0.06); }
+.app-menu:focus { outline: none; }
+.app-menu:focus-visible { box-shadow: 0 0 0 3px var(--cream), 0 0 0 5px var(--burgundy); }
+.app-brand {
+  border-radius: 0.5rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+.app-brand:focus { outline: none; }
+.app-brand:focus-visible { box-shadow: 0 0 0 3px var(--burgundy); }
+
+/* ---------- Navigation drawer (hamburger) ---------- */
+.app-drawer { visibility: hidden; transform: translateX(-100%); }
+.app-drawer[data-open="true"] { visibility: visible; transform: none; }
+.app-drawer-panel {
+  background: var(--cream-2);
+  color: var(--ink);
+  border-right: 1px solid var(--hair);
+  box-shadow: 24px 0 60px -30px rgba(35, 44, 39, 0.45);
+}
+.app-nav-link {
+  position: relative;
+  display: flex;
+  height: 2.75rem;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: 0.65rem;
+  padding: 0 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--ink-soft);
+  transition: background-color 180ms ease, color 180ms ease;
+}
+.app-nav-link:hover { background: rgba(35, 44, 39, 0.05); color: var(--ink); }
+.app-nav-link:focus { outline: none; }
+.app-nav-link:focus-visible { box-shadow: 0 0 0 2px var(--burgundy); }
+.app-nav-link[aria-current="page"] { background: rgba(138, 51, 64, 0.08); color: var(--burgundy); font-weight: 600; }
+.app-nav-link[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  inset: 0.5rem auto 0.5rem 0;
+  width: 3px;
+  border-radius: 999px;
+  background: var(--burgundy);
+}
+
+/* Page header on cream (title, subtitle, actions) */
+.app-header { position: relative; z-index: 10; }
+.app-main { position: relative; z-index: 10; }
+
+/* Subtle page entrance */
+@keyframes page-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+.page-enter { animation: page-enter 250ms ease-out both; }
+
+/* Faint, static "LockerLog" pattern behind the sidebar nav */
+.sidebar-pattern {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='236' height='92'%3E%3Cg font-family='Silkscreen,ui-monospace,monospace' font-size='13' font-weight='400' fill='%23ffd6dc' text-anchor='middle'%3E%3Ctext x='59' y='28'%3ELockerLog%3C/text%3E%3Ctext x='177' y='28'%3ELockerLog%3C/text%3E%3Ctext x='0' y='74'%3ELockerLog%3C/text%3E%3Ctext x='118' y='74'%3ELockerLog%3C/text%3E%3Ctext x='236' y='74'%3ELockerLog%3C/text%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Flash dismiss */
+.flash { transition: opacity 200ms ease; }
+.flash.hide { opacity: 0; }
+
+/* ---------- Liquid glass (student Lockers page) ---------- */
+
+/* Fixed backdrop behind the content: soft brand glows + a faint word pattern for the glass to bend */
+.glass-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(38% 45% at 18% 22%, rgb(var(--c-brand-500) / 0.18), transparent 70%),
+    radial-gradient(32% 40% at 88% 28%, rgb(var(--c-gold-300) / 0.32), transparent 70%),
+    radial-gradient(45% 50% at 62% 92%, rgb(var(--c-maroon-700) / 0.16), transparent 70%),
+    radial-gradient(30% 35% at 42% 58%, rgb(var(--c-brand-600) / 0.08), transparent 70%),
+    rgb(var(--c-offwhite));
+}
+.glass-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='236' height='92'%3E%3Cg font-family='Silkscreen,ui-monospace,monospace' font-size='13' font-weight='400' fill='%233d1118' text-anchor='middle'%3E%3Ctext x='59' y='28'%3ELockerLog%3C/text%3E%3Ctext x='177' y='28'%3ELockerLog%3C/text%3E%3Ctext x='0' y='74'%3ELockerLog%3C/text%3E%3Ctext x='118' y='74'%3ELockerLog%3C/text%3E%3Ctext x='236' y='74'%3ELockerLog%3C/text%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Glass frame: ::before = distorted, blurred backdrop; ::after = specular edges + pointer light */
+.liquid-glass {
+  --mx: 50%;
+  --my: 0%;
+  --light: 0;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;              /* clips the distorted layer's ragged edges */
+  border-radius: 16px;
+  box-shadow:
+    0 10px 30px -12px rgb(var(--c-maroon-900) / 0.28),
+    0 2px 6px -2px rgb(var(--c-maroon-900) / 0.10);
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 300ms ease;
+}
+.liquid-glass::before,
+.liquid-glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.liquid-glass::before {
+  inset: -24px;                  /* bleed past the frame so displacement never shows an edge */
+  background: rgba(255, 255, 255, 0.46);
+  -webkit-backdrop-filter: blur(2.5px) saturate(180%) brightness(1.04);
+          backdrop-filter: blur(2.5px) saturate(180%) brightness(1.04);
+  filter: url(#liquid-glass-distortion);
+}
+.liquid-glass::after {
+  background:
+    radial-gradient(180px circle at var(--mx) var(--my), rgba(255, 255, 255, calc(0.55 * var(--light))), transparent 70%),
+    linear-gradient(140deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 38%);
+  box-shadow:
+    inset 1.5px 1.5px 1px 0 rgba(255, 255, 255, 0.85),
+    inset -1px -1px 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.35),
+    inset 0 -12px 24px -18px rgb(var(--c-brand-600) / 0.25);
+  transition: background 200ms ease;
+}
+.liquid-glass.is-interactive:hover,
+.liquid-glass.is-interactive:focus-within {
+  --light: 1;
+  transform: translateY(-4px);
+  box-shadow:
+    0 22px 40px -16px rgb(var(--c-maroon-900) / 0.38),
+    0 4px 10px -4px rgb(var(--c-maroon-900) / 0.14);
+}
+
+/* ---------- Shimmering primary button (Request) ---------- */
+@keyframes btn-shimmer {
+  0%       { transform: translateX(-130%) skewX(-18deg); }
+  45%, 100% { transform: translateX(230%) skewX(-18deg); }
+}
+.btn-shimmer {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.btn-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: -2px auto -2px 0;
+  width: 45%;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.10) 20%, rgba(255, 240, 205, 0.55) 50%, rgba(255, 255, 255, 0.10) 80%, transparent);
+  animation: btn-shimmer 3.4s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+/* A gentle wave across the grid instead of every button flashing at once */
+.locker-tile:nth-child(4n+2) .btn-shimmer::after { animation-delay: 160ms; }
+.locker-tile:nth-child(4n+3) .btn-shimmer::after { animation-delay: 320ms; }
+.locker-tile:nth-child(4n+4) .btn-shimmer::after { animation-delay: 480ms; }
+.locker-tile .btn-shimmer:hover {
+  box-shadow: 0 12px 26px -8px rgb(var(--c-brand-600) / 0.55), 0 0 0 1px rgb(var(--c-gold-300) / 0.45);
+  filter: brightness(1.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter { animation: none; }
+  .flash { transition: none; }
+  .liquid-glass { transition: none; }
+  .liquid-glass.is-interactive:hover,
+  .liquid-glass.is-interactive:focus-within { transform: none; }
+  .btn-shimmer::after { animation: none; display: none; }
+}
+
+/* ---------- Request form: plan choice cards (per semester / per month) ---------- */
+.plan-option {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  cursor: pointer;
+  border: 1.5px solid rgb(var(--c-line));
+  border-radius: 0.75rem;
+  background: #ffffff;
+  padding: 0.9rem 1rem;
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+.plan-option:hover { border-color: rgb(var(--c-ink) / 0.35); }
+.plan-option.is-selected {
+  border-color: rgb(var(--c-brand-600));
+  background: rgb(var(--c-brand-600) / 0.04);
+  box-shadow: 0 0 0 1px rgb(var(--c-brand-600));
+}
+.plan-option:has(input:focus-visible) { box-shadow: 0 0 0 3px rgb(var(--c-brand-600) / 0.3); }
+.plan-option.is-disabled { cursor: not-allowed; opacity: 0.5; }
+.plan-option-title { display: flex; align-items: center; gap: 0.5rem; font-weight: 600; color: rgb(var(--c-ink)); }
+.plan-option.is-selected .plan-option-title { color: rgb(var(--c-brand-600)); }
+.plan-option-text { font-size: 0.8125rem; color: rgb(var(--c-mute)); }
+@media (prefers-reduced-motion: reduce) { .plan-option { transition: none; } }

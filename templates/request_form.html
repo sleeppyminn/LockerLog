@@ -1,0 +1,71 @@
+{% extends "layouts/app.html" %}
+{% from "components/ui.html" import button, icon, input_class, label_class, help_class, card_class %}
+{% block title %}Request locker – LockerLog{% endblock %}
+{% block page_title %}Request a locker{% endblock %}
+{% block page_subtitle %}Choose how long you need locker <span class="font-mono">{{ locker_id }}</span>: a whole semester or by the month.{% endblock %}
+{% block content %}
+<form method="post" class="{{ card_class }} mx-auto max-w-2xl space-y-6" data-fee-form data-rate="{{ rate }}">
+  {#- ---------- Plan: per semester or per month ---------- -#}
+  <fieldset>
+    <legend class="{{ label_class }}">Rent per</legend>
+    <div class="mt-1 grid gap-3 sm:grid-cols-2">
+      <label class="plan-option">
+        <input type="radio" name="plan" value="Semester" class="sr-only" checked>
+        <span class="plan-option-title">{{ icon("calendar", "h-5 w-5") }}Semester</span>
+        <span class="plan-option-text">Keep the locker until the semester ends.</span>
+      </label>
+      <label class="plan-option {{ 'is-disabled' if not current }}">
+        <input type="radio" name="plan" value="Monthly" class="sr-only" {{ "disabled" if not current }}>
+        <span class="plan-option-title">{{ icon("clock", "h-5 w-5") }}Month</span>
+        <span class="plan-option-text">Rent for 1 month or more, within {{ "the current semester" if current else "an open semester" }}.</span>
+      </label>
+    </div>
+  </fieldset>
+
+  {#- Semester plan: pick the semester -#}
+  <div data-plan-field="Semester">
+    <label for="sem" class="{{ label_class }}">Semester</label>
+    <select id="sem" name="semester_id" class="{{ input_class }}" required>
+      <option value="">Choose semester</option>
+      {% for s in semesters %}
+        <option value="{{ s.semester_id }}">{{ s.school_year }} – Semester {{ s.term }} ({{ s.date_start }} to {{ s.date_end }})</option>
+      {% endfor %}
+    </select>
+  </div>
+
+  {#- Monthly plan: pick how many months (the semester is the current one) -#}
+  {% if current %}
+  <div data-plan-field="Monthly" hidden>
+    <label for="months" class="{{ label_class }}">Number of months</label>
+    <select id="months" name="months" class="{{ input_class }}" data-semester="{{ current.semester_id }}">
+      {% for n in range(1, max_months + 1) %}
+        <option value="{{ n }}">{{ n }} month{{ "s" if n > 1 }}</option>
+      {% endfor %}
+    </select>
+    <p class="{{ help_class }}">Within {{ current.school_year }} – Semester {{ current.term }}, which ends {{ current.date_end }}. A rental never runs past the semester end.</p>
+  </div>
+  {% endif %}
+
+  <dl class="divide-y divide-line rounded-[10px] border border-line bg-offwhite text-sm">
+    <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+      <dt class="text-mute">Locker</dt>
+      <dd class="font-mono font-medium text-ink">{{ locker_id }}</dd>
+    </div>
+    <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+      <dt class="text-mute">Rate</dt>
+      <dd class="font-medium text-ink">₱{{ rate }} per day</dd>
+    </div>
+    <div class="flex flex-wrap items-start justify-between gap-2 px-4 py-3">
+      <dt class="text-mute">Fee</dt>
+      <dd id="preview" class="text-right font-medium text-ink" aria-live="polite">Choose a semester to see the fee</dd>
+    </div>
+  </dl>
+
+  <p class="{{ help_class }} flex gap-2">{{ icon("info", "mt-px h-4 w-4 shrink-0") }}Both plans use the same daily rate and start on the approval date. Payment is made at the cashier. The system does not detect payment.</p>
+
+  <div class="flex flex-col-reverse gap-3 border-t border-line pt-6 sm:flex-row sm:justify-end">
+    {{ button("Back", href=back_url or "/campus", variant="secondary") }}
+    {{ button("Submit request") }}
+  </div>
+</form>
+{% endblock %}

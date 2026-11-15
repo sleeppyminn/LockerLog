@@ -1,0 +1,117 @@
+{#- App shell for every signed-in page (all roles): cream Christmas theme, pixel snow,
+    a hamburger + wordmark bar, and the navigation in a slide-in drawer.
+    Pages fill: title, page_title, page_subtitle, page_actions, content.
+    A page that sets {% set page_mode = "landing" %} (outside any block) fills the full-width
+    `landing` block instead; the bar then floats over it. -#}
+{% extends "base.html" %}
+{% from "components/ui.html" import icon, page_header, flash_messages, confirm_modal, cvd_switch %}
+
+{% block body_class %}theme-cream{% endblock %}
+{% block body %}
+{#- Same role checks as before; each item: (endpoint, href, label, icon, extra endpoints that keep it active) -#}
+{% if me and me.can("request_locker") %}
+  {% set nav = [("campus", "/campus", "Campus map", "map", ["campus_building", "request_locker"]),
+                ("my_locker", "/my-locker", "Check My Locker", "key", [])] %}
+{% elif me and me.can("manage_lockers") %}
+  {% set nav = [("admin_dashboard", "/admin", "Dashboard", "dashboard", []),
+                ("admin_requests", "/admin/requests", "Requests", "inbox", []),
+                ("admin_lockers", "/admin/lockers", "Lockers", "locker", []),
+                ("admin_settings", "/admin/settings", "Settings", "settings", []),
+                ("admin_log", "/admin/log", "Log", "list", [])] %}
+{% else %}
+  {% set nav = [] %}
+{% endif %}
+{% set landing = page_mode is defined and page_mode == "landing" %}
+
+{% block page_backdrop %}{% endblock %}
+{#- Snow: a little fuller on the landing page, quieter behind working pages -#}
+{% set snow = {
+  "color": "#5f7b8b", "lightMode": true, "variant": "snowflake",
+  "density": 0.42 if landing else 0.28, "opacity": 0.9 if landing else 0.65,
+  "speed": 0.7, "wind": 0.18, "sway": 0.5, "flakeSize": 1, "pixelSize": 3, "depth": 0.6,
+  "brightness": 1, "glow": 0.45, "twinkle": 0.3, "fade": 0.1, "mouseInteraction": true, "intro": true
+} %}
+<div class="app-snow" data-pixel-snow='{{ snow | tojson }}' aria-hidden="true"></div>
+
+<div class="relative min-h-screen">
+  <header class="app-bar {{ 'is-overlay' if landing }}">
+    <button type="button" id="nav-open" aria-controls="app-sidebar" aria-expanded="false" aria-label="Open menu" class="app-menu">
+      {{ icon("menu", "h-5 w-5") }}
+    </button>
+    <a href="/" class="app-brand">LockerLog</a>
+  </header>
+
+  <div id="nav-overlay" class="fixed inset-0 z-40 hidden bg-maroon-900/30 backdrop-blur-sm" aria-hidden="true"></div>
+
+  {#- Open/closed styles come from .app-drawer in app.css -#}
+  <aside id="app-sidebar" aria-label="Main navigation" data-drawer
+         class="app-drawer app-drawer-panel fixed inset-y-0 left-0 z-50 flex w-[280px] max-w-[85vw] flex-col overflow-hidden transition-[transform,visibility] duration-300 ease-out motion-reduce:transition-none">
+    <div class="flex items-center justify-between px-6 pb-5 pt-6">
+      <a href="/" class="app-brand text-lg">LockerLog</a>
+      <button type="button" id="nav-close" aria-label="Close menu" class="app-menu">
+        {{ icon("x") }}
+      </button>
+    </div>
+
+    <nav class="flex-1 overflow-y-auto px-3">
+      <ul class="space-y-1">
+        {% for endpoint, href, label, icon_name, also in nav %}
+        {% set active = request.endpoint == endpoint or request.endpoint in also %}
+        <li>
+          <a href="{{ href }}" class="app-nav-link" {% if active %}aria-current="page"{% endif %}>
+            {{ icon(icon_name) }}{{ label }}
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+    </nav>
+
+    {% if me %}
+    <div class="border-t p-4" style="border-color: var(--hair)">
+      <div class="flex items-center gap-3 rounded-xl px-3 py-3" style="background: rgba(35, 44, 39, 0.04)">
+        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-600 text-sm font-bold text-white">{{ me.name[:1] | upper }}</span>
+        <div class="min-w-0">
+          <p class="truncate text-sm font-semibold text-ink">{{ me.name }}</p>
+          <p class="truncate text-xs text-mute"><span class="font-mono">{{ me.school_id }}</span> · {{ me.ROLE }}</p>
+        </div>
+      </div>
+      {#- Renters have no Settings page, so their color-blind switch lives here (admins: Settings) -#}
+      {% if not me.can("manage_lockers") %}
+      <div class="mt-2 flex items-center justify-between gap-3 px-4 py-2">
+        <label for="cvd-menu" class="text-sm font-medium" style="color: var(--ink-soft)">Color-blind mode</label>
+        {{ cvd_switch("cvd-menu") }}
+      </div>
+      {% endif %}
+      <a href="/logout" class="app-nav-link mt-2">{{ icon("logout") }}Log out</a>
+    </div>
+    {% endif %}
+  </aside>
+
+  {% if landing %}
+  {% block landing %}{% endblock %}
+  {% else %}
+  <div class="app-header">
+    <div class="mx-auto flex {% block page_width %}max-w-7xl{% endblock %} flex-col gap-4 px-5 pb-2 pt-2 sm:flex-row sm:items-end sm:justify-between sm:px-8">
+      {{ page_header(self.page_title() | trim, self.page_subtitle() | trim or None) }}
+      {% set actions = self.page_actions() | trim %}
+      {% if actions %}<div class="flex flex-wrap items-center gap-3">{{ actions }}</div>{% endif %}
+    </div>
+  </div>
+
+  <main id="main" class="app-main page-enter mx-auto {{ self.page_width() }} p-5 sm:p-8">
+    {{ flash_messages() }}
+    {% block content %}{% endblock %}
+  </main>
+  {% endif %}
+</div>
+{{ confirm_modal() }}
+{% endblock %}
+
+{#- Header blocks filled by pages; declared here so self.*() can read them in the header. -#}
+{% if false %}{% block page_title %}{% endblock %}{% block page_subtitle %}{% endblock %}{% block page_actions %}{% endblock %}{% endif %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/app-shell.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/pixel-snow.js') }}" defer></script>
+{% endblock %}
