@@ -44,10 +44,16 @@ def login():
     if request.method == "POST":
         row = query("SELECT * FROM users WHERE school_id=%s", (request.form["school_id"],), one=True)
         user = create_user(row) if row else None
+        # login-blocks.js signs in without reloading so the card can break into the welcome
+        wants_json = request.headers.get("X-Requested-With") == "fetch"
         if user and user.verify_password(request.form["password"]):
             session["school_id"] = user.school_id
+            if wants_json:
+                return jsonify(ok=True, name=user.name, next_url=user.dashboard_route())
             # Show the big "Welcome, <name>" heading (glyph-sand.js), then login.js moves on to next_url
             return render_template("login.html", welcome=user, next_url=user.dashboard_route())
+        if wants_json:
+            return jsonify(ok=False, error="Incorrect ID number or password"), 401
         flash("Incorrect ID number or password", "error")
     return render_template("login.html")
 
