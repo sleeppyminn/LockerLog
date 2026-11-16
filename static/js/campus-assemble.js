@@ -66,7 +66,13 @@
     const off = document.createElement("canvas");
     off.width = w; off.height = h;
     const o = off.getContext("2d", { willReadFrequently: true });
-    for (const img of images) o.drawImage(img, 0, 0, w, h);   // colour first, ink on top
+    // colour first, ink on top; at night both get the same filters as the drawing (dark.css)
+    const night = root.dataset.theme === "dark";
+    images.forEach((img, i) => {
+      o.filter = !night ? "none" : i === images.length - 1 ? "invert(1) sepia(0.3) brightness(0.9)" : "brightness(0.8) saturate(0.95)";
+      o.drawImage(img, 0, 0, w, h);
+    });
+    o.filter = "none";
     const px = o.getImageData(0, 0, w, h).data;
     const paper = paperColor();
     const out = [];
