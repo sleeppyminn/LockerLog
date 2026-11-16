@@ -17,11 +17,16 @@
     const parts = getComputedStyle(stage).getPropertyValue(name).split(",").map(Number);
     return parts.length === 3 && parts.every(n => Number.isFinite(n)) ? parts : fallback;
   };
-  const ROSE = readRgb("--grid-ink", [255, 214, 220]);
-  const GOLD = readRgb("--grid-accent", [227, 199, 102]);
-  // Resting strength can be themed with --grid-alpha (dark ink on cream needs less than light on dark)
-  const themedAlpha = parseFloat(getComputedStyle(stage).getPropertyValue("--grid-alpha"));
-  if (Number.isFinite(themedAlpha)) BASE_ALPHA = themedAlpha;
+  let ROSE, GOLD;
+  // Read again when night mode is switched (theme.js), since the theme changes these.
+  function readColors() {
+    ROSE = readRgb("--grid-ink", [255, 214, 220]);
+    GOLD = readRgb("--grid-accent", [227, 199, 102]);
+    // Resting strength can be themed with --grid-alpha (dark ink on cream needs less than light on dark)
+    const themedAlpha = parseFloat(getComputedStyle(stage).getPropertyValue("--grid-alpha"));
+    if (Number.isFinite(themedAlpha)) BASE_ALPHA = themedAlpha;
+  }
+  readColors();
   const FONT_FAMILY = '"Silkscreen", ui-monospace, monospace';
 
   const interactive =
@@ -119,6 +124,7 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
   window.addEventListener("resize", onResize);
   window.addEventListener("pagehide", teardown, { once: true });
+  document.addEventListener("lockerlog:theme", () => { readColors(); draw(); });
   if (interactive) {
     stage.addEventListener("pointermove", onMove, { passive: true });
     stage.addEventListener("pointerleave", onLeave);
