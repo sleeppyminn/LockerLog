@@ -1,5 +1,6 @@
 {#- Full-screen "stage" used by the login and error pages, in the app's cream Christmas palette. -#}
 {% extends "base.html" %}
+{% from "components/ui.html" import night_switch %}
 {% block body_class %}theme-cream bg-offwhite{% endblock %}
 {% block body %}
 <main id="brand-panel" class="relative flex min-h-screen flex-col overflow-hidden bg-offwhite">
@@ -7,8 +8,13 @@
   <canvas id="text-grid" class="grid-fade pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true"></canvas>
   {% block stage_effects %}{% endblock %}
 
-  <header class="relative z-10 px-6 pt-6 sm:px-10 sm:pt-8">
+  <header class="relative z-10 flex items-center px-6 pt-6 sm:px-10 sm:pt-8">
     <a href="/" class="app-brand text-2xl">LockerLog</a>
+    {#- Same Night mode switch as in Settings, so it can be set before signing in (theme.js) -#}
+    <div class="ml-auto flex items-center gap-3">
+      <label for="night-stage" class="text-sm font-medium text-mute">Night mode</label>
+      {{ night_switch("night-stage") }}
+    </div>
   </header>
 
   <section class="relative z-10 flex flex-1 flex-col items-center justify-center px-5 py-10">
