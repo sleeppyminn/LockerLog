@@ -11,6 +11,13 @@
   <script>
     // Color-blind mode (Settings / menu switch, saved in this browser): apply before the page paints.
     try { if (localStorage.getItem("lockerlog-cvd") === "on") document.documentElement.dataset.cvd = "on"; } catch (e) {}
+    // Night mode (moon button, saved in this browser; otherwise follows the system setting).
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem("lockerlog-theme"); } catch (e) {}
+      if (t !== "dark" && t !== "light") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      document.documentElement.dataset.theme = t;
+    })();
   </script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -42,9 +49,11 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/login-effects.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
   {% block head %}{% endblock %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dark.css') }}">
 </head>
 <body class="{% block body_class %}{% endblock %} font-sans text-ink antialiased">
   {% block body %}{% endblock %}
   {% block scripts %}{% endblock %}
+  <script src="{{ url_for('static', filename='js/theme.js') }}" defer></script>
 </body>
 </html>
