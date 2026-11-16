@@ -18,11 +18,11 @@
     <defs><clipPath id="portrait-clip"><polygon points="{{ cm.points_attr(building.points) }}"/></clipPath></defs>
     {%- set lines = url_for('static', filename=cm.LINES) -%}
     {%- set colors = url_for('static', filename=cm.COLOR) -%}
-    <image href="{{ lines }}" width="{{ cm.WIDTH }}" height="{{ cm.HEIGHT }}" opacity="0.16"/>
+    <image class="campus-ink" href="{{ lines }}" width="{{ cm.WIDTH }}" height="{{ cm.HEIGHT }}" opacity="0.16"/>
     <g clip-path="url(#portrait-clip)">
-      <polygon points="{{ cm.points_attr(building.points) }}" fill="#fbf6eb"/>
-      <image href="{{ colors }}" width="{{ cm.WIDTH }}" height="{{ cm.HEIGHT }}"/>
-      <image href="{{ lines }}" width="{{ cm.WIDTH }}" height="{{ cm.HEIGHT }}"/>
+      <polygon class="portrait-backing" points="{{ cm.points_attr(building.points) }}"/>
+      <image class="campus-color" href="{{ colors }}" width="{{ cm.WIDTH }}" height="{{ cm.HEIGHT }}"/>
+      <image class="campus-ink" href="{{ lines }}" width="{{ cm.WIDTH }}" height="{{ cm.HEIGHT }}"/>
     </g>
   </svg>
 
