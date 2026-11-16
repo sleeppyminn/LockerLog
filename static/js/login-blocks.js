@@ -92,7 +92,7 @@
       const r = el.getBoundingClientRect();
       const rad = parseFloat(st.borderTopLeftRadius) || 0;
       if (el.classList.contains("login-glass")) {        // frosted glass: soft cream
-        o.fillStyle = "rgba(251, 246, 235, 0.92)";
+        o.fillStyle = getComputedStyle(document.body).getPropertyValue("--cream-2").trim() || "rgba(251, 246, 235, 0.92)";
         round(r, rad); o.fill();
       }
       const grad = st.backgroundImage.match(/rgba?\([^)]*\)/g);
