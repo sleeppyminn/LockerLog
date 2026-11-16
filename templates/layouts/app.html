@@ -4,7 +4,7 @@
     A page that sets {% set page_mode = "landing" %} (outside any block) fills the full-width
     `landing` block instead; the bar then floats over it. -#}
 {% extends "base.html" %}
-{% from "components/ui.html" import icon, page_header, flash_messages, confirm_modal, cvd_switch %}
+{% from "components/ui.html" import icon, page_header, flash_messages, confirm_modal, cvd_switch, night_switch %}
 
 {% block body_class %}theme-cream{% endblock %}
 {% block body %}
@@ -68,18 +68,22 @@
 
     {% if me %}
     <div class="border-t p-4" style="border-color: var(--hair)">
-      <div class="flex items-center gap-3 rounded-xl px-3 py-3" style="background: rgba(35, 44, 39, 0.04)">
+      <div class="flex items-center gap-3 rounded-xl px-3 py-3" style="background: rgb(var(--c-ink) / 0.04)">
         <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-600 text-sm font-bold text-white">{{ me.name[:1] | upper }}</span>
         <div class="min-w-0">
           <p class="truncate text-sm font-semibold text-ink">{{ me.name }}</p>
           <p class="truncate text-xs text-mute"><span class="font-mono">{{ me.school_id }}</span> · {{ me.ROLE }}</p>
         </div>
       </div>
-      {#- Renters have no Settings page, so their color-blind switch lives here (admins: Settings) -#}
+      {#- Renters have no Settings page, so their color-blind and night mode switches live here (admins: Settings) -#}
       {% if not me.can("manage_lockers") %}
       <div class="mt-2 flex items-center justify-between gap-3 px-4 py-2">
         <label for="cvd-menu" class="text-sm font-medium" style="color: var(--ink-soft)">Color-blind mode</label>
         {{ cvd_switch("cvd-menu") }}
+      </div>
+      <div class="flex items-center justify-between gap-3 px-4 py-2">
+        <label for="night-menu" class="text-sm font-medium" style="color: var(--ink-soft)">Night mode</label>
+        {{ night_switch("night-menu") }}
       </div>
       {% endif %}
       <a href="/logout" class="app-nav-link mt-2">{{ icon("logout") }}Log out</a>
