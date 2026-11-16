@@ -19,6 +19,16 @@
     </div>
     {{ cvd_switch("cvd-settings") }}
   </div>
+  <div class="mt-5 flex items-start justify-between gap-6 border-t border-line pt-5">
+    <div>
+      <label for="night-settings" class="font-medium text-ink">Night mode</label>
+      <p class="mt-1 max-w-2xl text-sm text-mute">
+        Dark night-sky colours with glowing snow, easier on the eyes in the evening.
+        Until you choose, it follows your device's light or dark setting. Saved on this device.
+      </p>
+    </div>
+    {{ night_switch("night-settings") }}
+  </div>
 </section>
 <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
   <form method="post" class="{{ card_class }} self-start">
