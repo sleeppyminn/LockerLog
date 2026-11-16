@@ -1,0 +1,170 @@
+html[data-theme="dark"] { color-scheme: dark; }
+
+html[data-theme="dark"],
+html[data-theme="dark"] .theme-cream {
+  --c-maroon-700: 36 92 64;     /* deep pine panels */
+  --c-maroon-800: 28 74 51;
+  --c-maroon-900: 10 22 17;     /* overlays: near-black pine */
+  --c-brand-500: 194 72 94;     /* #c2485e  button top */
+  --c-brand-600: 178 58 80;     /* #b23a50  fills under white text */
+  --c-gold-300: 240 201 106;    /* #f0c96a */
+  --c-gold-500: 224 168 58;     /* #e0a83a */
+  --c-offwhite: 17 25 22;       /* #111916  night sky */
+  --c-ink: 239 231 214;         /* #efe7d6  candle cream */
+  --c-mute: 163 173 165;        /* #a3ada5 */
+  --c-line: 51 65 58;           /* #33413a */
+
+  --cream: #111916;             /* page */
+  --cream-2: #18221e;           /* cards, drawer */
+  --raised: #1f2b26;            /* table heads, hover */
+  --well: #0c1310;              /* inputs */
+  --ink: #efe7d6;
+  --ink-soft: #a3ada5;
+  --forest: #6cc596;
+  --burgundy: #b23a50;
+  --rose: #e0707f;              /* burgundy for text on dark */
+  --hair: rgba(239, 231, 214, 0.14);
+  --outline-soft: rgba(239, 231, 214, 0.22);   /* block-outline.js "soft" */
+
+  /* Login stage (login-effects.css) */
+  --red-600: #b23a50;
+  --red-500: #d0566b;
+  --gold-300: #f0c96a;
+  --gold-500: #e0a83a;
+  --ring-accent: #6cc596;
+  --vignette-glow: rgba(108, 197, 150, 0.10);
+  --vignette-warm: rgba(240, 201, 106, 0.12);
+  --vignette-floor: rgba(0, 0, 0, 0.35);
+  --glass-top: rgba(255, 255, 255, 0.07);
+  --glass-shade: 12, 19, 16;
+  --frame-shadow: rgba(0, 0, 0, 0.7);
+  --grid-ink: 239, 231, 214;
+  --grid-accent: 224, 112, 127;
+  --grid-alpha: 0.05;
+
+  /* Locker status colours, night versions */
+  --st-ok: #34c26f;   --st-ok-ink: #6ee7a0;   --st-ok-bg: #12261b;   --st-ok-soft: #173523;   --st-ok-line: #2a5a3d;
+  --st-busy: #ef5350; --st-busy-ink: #ff9a9a; --st-busy-bg: #2b1719; --st-busy-soft: #3d1d20; --st-busy-line: #6b2a2f;
+}
+html[data-theme="dark"][data-cvd="on"] {
+  --st-ok: #3fa9e6;   --st-ok-ink: #7cc6f2;   --st-ok-bg: #10202c;   --st-ok-soft: #152d40;   --st-ok-line: #285574;
+  --st-busy: #f08a3c; --st-busy-ink: #ffb37a; --st-busy-bg: #2a1c10; --st-busy-soft: #3d2814; --st-busy-line: #6e4420;
+}
+
+/* ---------- Tailwind colour classes that are fixed (not theme variables) ---------- */
+html[data-theme="dark"] .bg-white { background-color: var(--cream-2); }
+html[data-theme="dark"] .bg-white\/50 { background-color: rgb(24 34 30 / 0.6); }
+html[data-theme="dark"] :is(input, select, textarea).bg-white { background-color: var(--well); }
+html[data-theme="dark"] .bg-gray-50,
+html[data-theme="dark"] .bg-gray-100,
+html[data-theme="dark"] .hover\:bg-gray-50:hover { background-color: var(--raised); }
+html[data-theme="dark"] .hover\:bg-black\/5:hover { background-color: rgba(255, 255, 255, 0.06); }
+html[data-theme="dark"] .text-gray-700 { color: var(--ink-soft); }
+html[data-theme="dark"] .bg-emerald-50 { background-color: var(--st-ok-bg); }
+html[data-theme="dark"] .text-emerald-800,
+html[data-theme="dark"] .text-emerald-900 { color: var(--st-ok-ink); }
+html[data-theme="dark"] .text-brand-600 { color: var(--rose); }
+html[data-theme="dark"] .hover\:text-white:hover { color: #fff; }
+html[data-theme="dark"] .stage-card { box-shadow: 0 30px 80px -24px rgba(0, 0, 0, 0.7); }
+
+/* ---------- App shell (app.css) ---------- */
+html[data-theme="dark"] .app-menu:hover,
+html[data-theme="dark"] .app-nav-link:hover { background: rgba(239, 231, 214, 0.08); }
+html[data-theme="dark"] .app-drawer-panel { box-shadow: 24px 0 60px -30px rgba(0, 0, 0, 0.8); }
+html[data-theme="dark"] .app-nav-link[aria-current="page"] { background: rgba(224, 112, 127, 0.12); color: var(--rose); }
+html[data-theme="dark"] .app-nav-link[aria-current="page"]::before { background: var(--rose); }
+html[data-theme="dark"] .app-menu:focus-visible { box-shadow: 0 0 0 3px var(--cream), 0 0 0 5px var(--rose); }
+html[data-theme="dark"] .glass-backdrop::after { filter: invert(1); opacity: 0.04; }
+html[data-theme="dark"] .liquid-glass { box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.6), 0 2px 6px -2px rgba(0, 0, 0, 0.4); }
+html[data-theme="dark"] .liquid-glass::before { background: rgba(24, 34, 30, 0.6); }
+html[data-theme="dark"] .liquid-glass::after {
+  background:
+    radial-gradient(180px circle at var(--mx) var(--my), rgba(255, 255, 255, calc(0.12 * var(--light))), transparent 70%),
+    linear-gradient(140deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0) 38%);
+  box-shadow:
+    inset 1px 1px 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+    inset 0 -12px 24px -18px rgba(224, 112, 127, 0.25);
+}
+html[data-theme="dark"] .plan-option { background: var(--cream-2); }
+html[data-theme="dark"] .plan-option.is-selected { background: rgba(224, 112, 127, 0.08); }
+html[data-theme="dark"] .plan-option.is-selected .plan-option-title { color: var(--rose); }
+
+/* ---------- Login card (login-effects.css) ---------- */
+html[data-theme="dark"] .login-glass::after {
+  background:
+    radial-gradient(120% 60% at 0% 0%, rgba(255, 255, 255, 0.05), transparent 55%),
+    linear-gradient(180deg, transparent 60%, rgba(var(--glass-shade), 0.35));
+  box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+html[data-theme="dark"] .login-glass::before { background: linear-gradient(160deg, var(--glass-top), rgba(var(--glass-shade), 0.75)); }
+
+/* ---------- Campus map + building pages (campus.css) ---------- */
+/* The drawing at night: black ink lines become soft candle-cream, the colours dim a little,
+   and the buildings' paper (the backing) takes the night colour. */
+html[data-theme="dark"] .campus-ink { filter: invert(1) sepia(0.3) brightness(0.9); }
+html[data-theme="dark"] .campus-color { filter: brightness(0.8) saturate(0.95); }
+html[data-theme="dark"] .campus-ink-hot { filter: url(#ink-hot-night); }
+html[data-theme="dark"] .portrait-backing { fill: var(--cream-2); }
+.portrait-backing { fill: #fbf6eb; }
+html[data-theme="dark"] .campus-label { background: rgba(24, 34, 30, 0.9); }
+html[data-theme="dark"] .campus-label.is-active { box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.7); }
+html[data-theme="dark"] .campus-pick:hover,
+html[data-theme="dark"] .campus-pick.is-active { border-color: rgba(224, 112, 127, 0.35); box-shadow: 0 12px 28px -18px rgba(0, 0, 0, 0.8); }
+html[data-theme="dark"] .campus-pick-bar { background: rgba(239, 231, 214, 0.1); }
+
+html[data-theme="dark"] .campus-dot.is-unavailable { box-shadow: inset 0 0 0 2px #8a948e; }
+html[data-theme="dark"] .campus-swatch.is-unavailable { background: repeating-linear-gradient(135deg, #222c28 0 4px, #3a4640 4px 5px); border-color: #56625c; color: #a3ada5; }
+html[data-theme="dark"] .campus-stat.is-unavailable { background: var(--raised); border-color: var(--hair); color: var(--ink-soft); }
+html[data-theme="dark"] .campus-chip,
+html[data-theme="dark"] .building-tabs { background: var(--cream-2); color: var(--ink); }
+html[data-theme="dark"] .campus-chip:hover { background: var(--raised); }
+html[data-theme="dark"] .campus-chip[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--cream); }
+html[data-theme="dark"] .campus-chip-count { background: rgba(239, 231, 214, 0.1); }
+html[data-theme="dark"] .campus-chip[aria-pressed="true"] .campus-chip-count { background: rgba(17, 25, 22, 0.15); }
+html[data-theme="dark"] .building-tab[aria-current="page"] { background: var(--burgundy); }
+
+/* Locker cabinets: the steel lines are already the ink colour; the white panels go night */
+html[data-theme="dark"] .locker-cabinet-body { background: var(--cream-2); box-shadow: inset 0 0 0 5px var(--cream-2), inset 0 0 0 6.5px var(--steel); }
+html[data-theme="dark"] .locker-cabinet-base path { fill: var(--cream-2); }
+html[data-theme="dark"] .locker-door { background: var(--cream-2); }
+html[data-theme="dark"] .locker-door.is-occupied { background: var(--st-busy-bg); }
+html[data-theme="dark"] .locker-door.is-unavailable { background: repeating-linear-gradient(135deg, #18221e 0 6px, #26312c 6px 7px); color: #8a948e; }
+html[data-theme="dark"] .locker-door.is-unavailable .locker-door-plate { background: var(--raised); }
+html[data-theme="dark"] a.locker-door:hover { background: var(--st-ok-bg); }
+html[data-theme="dark"] a.locker-door:focus-visible { box-shadow: 0 0 0 2px var(--cream), 0 0 0 4px var(--st-ok); }
+html[data-theme="dark"] button.locker-door:focus-visible { box-shadow: 0 0 0 2px var(--cream), 0 0 0 4px var(--rose); }
+
+/* ---------- Night mode button (ui.html theme_toggle) ---------- */
+.theme-toggle {
+  display: grid;
+  place-items: center;
+  height: 2.75rem;
+  width: 2.75rem;
+  flex-shrink: 0;
+  border-radius: 999px;
+  color: var(--ink, rgb(var(--c-ink)));
+  transition: background-color 200ms ease, transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.theme-toggle:hover { background: rgb(var(--c-ink) / 0.07); }
+.theme-toggle:active { transform: scale(0.92); }
+.theme-toggle:focus { outline: none; }
+.theme-toggle:focus-visible { box-shadow: 0 0 0 2px var(--rose, rgb(var(--c-brand-600))); }
+.theme-toggle svg { grid-area: 1 / 1; transition: opacity 250ms ease, transform 400ms cubic-bezier(0.22, 1, 0.36, 1); }
+.theme-icon-sun { opacity: 0; transform: rotate(-90deg) scale(0.6); }
+html[data-theme="dark"] .theme-icon-moon { opacity: 0; transform: rotate(90deg) scale(0.6); }
+html[data-theme="dark"] .theme-icon-sun { opacity: 1; transform: none; color: var(--gold-300); }
+
+/* A short colour fade while switching (theme.js adds the class for 450ms) */
+html.theme-switching,
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: background-color 400ms ease, color 400ms ease, border-color 400ms ease, fill 400ms ease,
+              stroke 400ms ease, box-shadow 400ms ease, filter 400ms ease,
+              transform 180ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle, .theme-toggle svg { transition: none; }
+  html.theme-switching, html.theme-switching * { transition: none !important; }
+}
