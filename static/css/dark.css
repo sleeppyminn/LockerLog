@@ -1,3 +1,11 @@
+/* ---------- Night mode: html[data-theme="dark"] (theme.js, moon button) ----------
+   The same Christmas palette at night: a deep pine-night sky instead of cream paper,
+   warm candle-cream text, burgundy, gold and forest kept but lifted so they read on dark.
+   Burgundy has two jobs here: fills under white text stay deep (--c-brand-*, --burgundy),
+   burgundy *text* uses the lighter --rose. Contrast on the night background:
+   ink 14.5:1, mute 7.7:1, rose 5.8:1, white on burgundy buttons 5.8:1.
+   Loaded after every other stylesheet, so plain overrides win. */
+
 html[data-theme="dark"] { color-scheme: dark; }
 
 html[data-theme="dark"],
@@ -27,19 +35,20 @@ html[data-theme="dark"] .theme-cream {
   --outline-soft: rgba(239, 231, 214, 0.22);   /* block-outline.js "soft" */
 
   /* Login stage (login-effects.css) */
-  --red-600: #b23a50;
-  --red-500: #d0566b;
-  --gold-300: #f0c96a;
-  --gold-500: #e0a83a;
-  --ring-accent: #6cc596;
-  --vignette-glow: rgba(108, 197, 150, 0.10);
-  --vignette-warm: rgba(240, 201, 106, 0.12);
+  /* Ring / falling blocks at night: white and blue (names kept so the CSS and JS need no change) */
+  --red-600: #2f6fd6;           /* deep blue */
+  --red-500: #5aa2ff;           /* bright blue */
+  --gold-300: #cfe4ff;          /* ice white-blue */
+  --gold-500: #7db4ff;          /* sky blue */
+  --ring-accent: #ffffff;       /* white */
+  --vignette-glow: rgba(90, 162, 255, 0.10);
+  --vignette-warm: rgba(207, 228, 255, 0.10);
   --vignette-floor: rgba(0, 0, 0, 0.35);
   --glass-top: rgba(255, 255, 255, 0.07);
   --glass-shade: 12, 19, 16;
   --frame-shadow: rgba(0, 0, 0, 0.7);
   --grid-ink: 239, 231, 214;
-  --grid-accent: 224, 112, 127;
+  --grid-accent: 125, 180, 255;   /* text-grid hover glow: blue */
   --grid-alpha: 0.05;
 
   /* Locker status colours, night versions */
@@ -153,7 +162,7 @@ html[data-theme="dark"] button.locker-door:focus-visible { box-shadow: 0 0 0 2px
 .theme-toggle svg { grid-area: 1 / 1; transition: opacity 250ms ease, transform 400ms cubic-bezier(0.22, 1, 0.36, 1); }
 .theme-icon-sun { opacity: 0; transform: rotate(-90deg) scale(0.6); }
 html[data-theme="dark"] .theme-icon-moon { opacity: 0; transform: rotate(90deg) scale(0.6); }
-html[data-theme="dark"] .theme-icon-sun { opacity: 1; transform: none; color: var(--gold-300); }
+html[data-theme="dark"] .theme-icon-sun { opacity: 1; transform: none; color: #f0c96a; }
 
 /* A short colour fade while switching (theme.js adds the class for 450ms) */
 html.theme-switching,
