@@ -64,15 +64,19 @@
     canvas.setAttribute("aria-hidden", "true");
     el.classList.add("has-block-outline");
     el.appendChild(canvas);
-    const cs = getComputedStyle(el);
-    // Same colour order as the old conic-gradient ring, twice around
-    const ring = ["--red-600", "--red-500", "--ring-accent", "--gold-300", "--gold-500"]
-      .map(v => rgb(cs.getPropertyValue(v) || "#761828"));
     return {
       el, canvas, ctx: canvas.getContext("2d"), kind: el.dataset.blockOutline,
-      stops: [...ring, ...ring, ring[0]], grains: [], W: 0, H: 0, last: null,
+      stops: ringStops(el), grains: [], W: 0, H: 0, last: null,
     };
   });
+
+  // Same colour order as the old conic-gradient ring, twice around (read again on a theme switch)
+  function ringStops(el) {
+    const cs = getComputedStyle(el);
+    const ring = ["--red-600", "--red-500", "--ring-accent", "--gold-300", "--gold-500"]
+      .map(v => rgb(cs.getPropertyValue(v) || "#761828"));
+    return [...ring, ...ring, ring[0]];
+  }
 
   // Lay the ring out for the element's current size. Fresh blocks start in a heap under
   // the element and build the ring clockwise from the top (the intro), unless `settled`.
@@ -115,10 +119,20 @@
   }
 
   let phase = 0;
+  // The quiet outline colour follows the theme (--outline-soft, set in dark.css for night mode)
+  let soft = "rgba(24, 30, 26, 0.2)";
+  function readSoft() {
+    soft = getComputedStyle(document.body).getPropertyValue("--outline-soft").trim() || "rgba(24, 30, 26, 0.2)";
+  }
+  readSoft();
+  document.addEventListener("lockerlog:theme", () => {
+    readSoft();
+    outlines.forEach(o => { o.stops = ringStops(o.el); draw(o); });
+  });
   function draw(o) {
     const c = o.ctx;
     c.clearRect(0, 0, o.W, o.H);
-    if (o.kind !== "ring") c.fillStyle = "rgba(24, 30, 26, 0.2)";
+    if (o.kind !== "ring") c.fillStyle = soft;
     for (const g of o.grains) {
       if (o.kind === "ring") c.fillStyle = colorAt(o.stops, (((g.turn - phase) % 1) + 1) % 1);
       if (Math.abs(g.rot) < 0.02) { c.fillRect(g.x, g.y, SIZE, SIZE); continue; }
