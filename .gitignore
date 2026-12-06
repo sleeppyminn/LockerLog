@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.env
+.db_password
+backups/
+exports/
+.pytest_cache/
+.venv/
+.env.local

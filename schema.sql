@@ -7,7 +7,7 @@ CREATE TABLE users (
     email         VARCHAR(120) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
     role          VARCHAR(20)  NOT NULL DEFAULT 'Student',
-    CHECK (role IN ('Student','Administrator'))
+    CHECK (role IN ('Student','Professor/Staff','Maintenance','Administrator'))
 ) ENGINE=InnoDB;
 
 CREATE TABLE lockers (

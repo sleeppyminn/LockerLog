@@ -1,9 +1,9 @@
 from functools import wraps
-from flask import Flask, render_template, request, redirect, session, flash, abort, jsonify, g, url_for
+from flask import Flask, render_template, request, redirect, session, flash, abort, jsonify, g, url_for, send_file
 import config
 from db import query, close_db, get_db
 from models import create_user
-from services import rentals, campus as campus_map
+from services import rentals, campus as campus_map, backup, exports
 from services.rentals import RuleError
 from services.fees import get_rate_per_day, compute_assignment, months_available
 from datetime import date
@@ -275,6 +275,133 @@ def admin_log():
     return render_template("admin/log.html", log=rows)
 
 
+# ---------- Maintenance staff ----------
+@app.route("/maintenance", methods=["GET", "POST"])
+@needs("set_maintenance_status")
+def maintenance():
+    """Filtered locker list. Maintenance staff find Expired lockers and switch an unassigned
+    locker between Available and Under Maintenance. Blocked changes are written to the log."""
+    if request.method == "POST":
+        lid, status = request.form["locker_id"], request.form["status"]
+        try:
+            rentals.set_maintenance_status(g.user, lid, status)
+            flash(f"{lid} is now {status}.", "success")
+        except RuleError as e:
+            flash(str(e), "error")
+        return redirect(request.form.get("back") if (request.form.get("back") or "").startswith("/maintenance")
+                        else "/maintenance")
+    f_status = request.args.get("status", "")
+    f_building = request.args.get("building", "")
+    f_floor = request.args.get("floor", type=int)
+    sql, params = "SELECT * FROM lockers WHERE 1=1", []
+    if f_status:
+        sql += " AND status=%s"; params.append(f_status)
+    if f_building:
+        sql += " AND building=%s"; params.append(f_building)
+    if f_floor is not None:
+        sql += " AND floor=%s"; params.append(f_floor)
+    rows = query(sql + " ORDER BY building, floor, locker_id", params)
+    counts = {r["status"]: r["n"] for r in query("SELECT status, COUNT(*) AS n FROM lockers GROUP BY status")}
+    floors = [r["floor"] for r in query("SELECT DISTINCT floor FROM lockers ORDER BY floor")]
+    return render_template("maintenance.html", lockers=rows, counts=counts, floors=floors,
+                           f_status=f_status, f_building=f_building, f_floor=f_floor,
+                           buildings=[campus_map.BUILDINGS[s]["name"] for s in campus_map.CARD_ORDER],
+                           statuses=["Available", "Reserved", "Assigned", "Expired", "Under Maintenance"],
+                           back=request.full_path.rstrip("?"))
+
+
+# ---------- Borrower: own assignment, receipt file ----------
+@app.route("/assignment/<assignment_id>")
+@needs("view_own_locker")
+def assignment_detail(assignment_id):
+    """Business Rule 1: a borrower may open only their own assignment."""
+    owner = query("SELECT school_id FROM assignments WHERE assignment_id=%s", (assignment_id,), one=True)
+    if not owner or owner["school_id"] != g.user.school_id:
+        rentals.log_action(g.user.school_id, "access_denied", None, "Tried to open another user's assignment")
+        abort(403)
+    return redirect("/my-locker")
+
+
+@app.route("/my-locker/summary.txt")
+@needs("view_own_locker")
+def my_locker_summary():
+    try:
+        path = exports.write_receipt(g.user.school_id)
+    except RuleError as e:
+        flash(str(e), "error")
+        return redirect("/my-locker")
+    return send_file(path, as_attachment=True, download_name="locker-summary.txt")
+
+
+# ---------- Administrator: files, backup and restore ----------
+@app.route("/admin/data")
+@needs("export_data")
+def admin_data():
+    return render_template("admin/data.html", backups=backup.list_backups())
+
+
+@app.route("/admin/export/<what>")
+@needs("export_data")
+def admin_export(what):
+    try:
+        if what == "log":
+            path = exports.export_activity_log()
+        elif what == "lockers":
+            path = exports.export_lockers()
+        else:
+            abort(404)
+    except RuleError as e:
+        flash(str(e), "error")
+        return redirect("/admin/data")
+    rentals.log_action(g.user.school_id, f"export_{what}")
+    return send_file(path, as_attachment=True)
+
+
+@app.route("/admin/import-lockers", methods=["POST"])
+@needs("manage_lockers")
+def admin_import_lockers():
+    file = request.files.get("file")
+    try:
+        if not file or not file.filename.lower().endswith(".csv"):
+            raise RuleError("Choose a .csv file")
+        added, errors = exports.import_lockers(file.stream)
+        rentals.log_action(g.user.school_id, "lockers_imported", None, f"{added} added, {len(errors)} skipped")
+        flash(f"Import finished: {added} locker(s) added, {len(errors)} row(s) skipped.", "success")
+        for err in errors[:5]:
+            flash(err, "error")
+    except RuleError as e:
+        flash(str(e), "error")
+    return redirect("/admin/data")
+
+
+@app.route("/admin/backup", methods=["POST"])
+@needs("manage_backups")
+def admin_backup():
+    try:
+        name, counts = backup.create_backup()
+        rentals.log_action(g.user.school_id, "backup_created")
+        flash(f"Backup saved as {name}: " + ", ".join(f"{n} {k}" for k, n in counts.items()) + ".", "success")
+    except RuleError as e:
+        flash(str(e), "error")
+    return redirect("/admin/data")
+
+
+@app.route("/admin/restore", methods=["POST"])
+@needs("manage_backups")
+def admin_restore():
+    name = request.form.get("file", "")
+    try:
+        counts = backup.restore_backup(name)
+        rentals.log_action(g.user.school_id, "backup_restored", None, name)
+        flash(f"Restored {counts['lockers']} lockers, {counts['semesters']} semesters, "
+              f"{counts['requests']} requests and {counts['assignments']} assignments"
+              + (f" ({counts['skipped']} skipped)." if counts["skipped"] else "."), "success")
+    except RuleError as e:
+        rentals.log_action(g.user.school_id, "restore_blocked", None, str(e))
+        flash(str(e), "error")
+    return redirect("/admin/data")
+
+
 @app.errorhandler(403)
 def forbidden(e):
     return render_template("403.html"), 403
@@ -286,4 +413,4 @@ def inject_user():
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=config.DEBUG)

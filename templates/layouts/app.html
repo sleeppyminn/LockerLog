@@ -16,8 +16,11 @@
   {% set nav = [("admin_dashboard", "/admin", "Dashboard", "dashboard", []),
                 ("admin_requests", "/admin/requests", "Requests", "inbox", []),
                 ("admin_lockers", "/admin/lockers", "Lockers", "locker", []),
+                ("admin_data", "/admin/data", "Files and backup", "list", []),
                 ("admin_settings", "/admin/settings", "Settings", "settings", []),
                 ("admin_log", "/admin/log", "Log", "list", [])] %}
+{% elif me and me.can("set_maintenance_status") %}
+  {% set nav = [("maintenance", "/maintenance", "Maintenance list", "locker", [])] %}
 {% else %}
   {% set nav = [] %}
 {% endif %}

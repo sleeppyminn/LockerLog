@@ -1,3 +1,5 @@
+> Note: this guide describes the midterm version (two roles, no backup or file features). For the final system see README.md.
+
 # LockerLog – Code Guide (Flask + MySQL + Tailwind)
 
 > **Paalala:** Hindi ito na-test sa aktuwal na MySQL server (wala sa environment ko). Patakbuhin muna sa MySQL **8.0.16 o mas bago** (kailangan para sa CHECK constraints). Ang mga file names ay mungkahi lang; iangkop sa project ninyo.

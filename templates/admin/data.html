@@ -1,0 +1,58 @@
+{% extends "layouts/app.html" %}
+{% from "components/ui.html" import button, card_class, input_class, table_card_class, table_class, th_class, td_class, row_class %}
+{% block title %}Files and backup – LockerLog{% endblock %}
+{% block page_title %}Files and backup{% endblock %}
+{% block page_subtitle %}Export records to files, import lockers from a CSV file, and save or restore the whole system as objects in a JSON backup.{% endblock %}
+{% block content %}
+<div class="grid gap-6 lg:grid-cols-2">
+  <section class="{{ card_class }}">
+    <h2 class="font-semibold text-ink">Export (file output)</h2>
+    <p class="mt-1 text-sm text-mute">Downloads a CSV file that opens in Excel.</p>
+    <div class="mt-4 flex flex-wrap gap-3">
+      {{ button("Activity log (CSV)", href="/admin/export/log", variant="secondary") }}
+      {{ button("Locker list (CSV)", href="/admin/export/lockers", variant="secondary") }}
+    </div>
+  </section>
+
+  <section class="{{ card_class }}">
+    <h2 class="font-semibold text-ink">Import lockers (file input)</h2>
+    <p class="mt-1 text-sm text-mute">CSV with the columns <span class="font-mono">locker_id, building, floor</span>. Bad rows are skipped and reported.</p>
+    <form method="post" action="/admin/import-lockers" enctype="multipart/form-data" class="mt-4 flex flex-wrap items-center gap-3">
+      <input type="file" name="file" accept=".csv" required class="text-sm">
+      {{ button("Import") }}
+    </form>
+  </section>
+</div>
+
+<section class="{{ card_class }} mt-6">
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div>
+      <h2 class="font-semibold text-ink">Backup and restore (object serialization)</h2>
+      <p class="mt-1 text-sm text-mute">A backup saves every locker, semester, request and assignment as an object in a JSON file. Restoring rebuilds those objects and saves them back in one transaction.</p>
+    </div>
+    <form method="post" action="/admin/backup">{{ button("Create backup now") }}</form>
+  </div>
+  <div class="{{ table_card_class }} mt-4">
+    {% if backups %}
+    <table class="{{ table_class }}">
+      <thead><tr><th class="{{ th_class }}">File</th><th class="{{ th_class }}">Saved</th><th class="{{ th_class }}">Size</th><th class="{{ th_class }} text-right">Action</th></tr></thead>
+      <tbody>
+      {% for b in backups %}
+      <tr class="{{ row_class }}">
+        <td class="{{ td_class }} font-mono text-xs">{{ b.name }}</td>
+        <td class="{{ td_class }}">{{ b.modified.strftime("%Y-%m-%d %H:%M:%S") }}</td>
+        <td class="{{ td_class }}">{{ (b.size / 1024) | round(1) }} KB</td>
+        <td class="{{ td_class }} text-right">
+          <form method="post" action="/admin/restore" data-confirm="Restore this backup? Lockers and rentals will be set back to the saved state.">
+            <input type="hidden" name="file" value="{{ b.name }}">{{ button("Restore", variant="secondary", size="sm") }}</form>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="p-5 text-sm text-mute">No backups yet. Press "Create backup now".</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

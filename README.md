@@ -29,13 +29,18 @@ LockerLog is a web application that manages the renting of school lockers. A stu
 
 ## What the System Does
 
-LockerLog replaces paper forms and manual lists for locker rentals. It has two kinds of users.
+LockerLog replaces paper forms and manual lists for locker rentals. It has four kinds of accounts: Student, Professor/Staff, Maintenance and Administrator.
 
 **Student (renter)**
 - Browses lockers on an illustrated campus map, one building at a time.
 - Submits a rental request for an available locker, for a whole semester or for a number of months.
 - Sees a fee preview before submitting.
 - Views the current request or locker on the My Locker page and can cancel a pending request.
+
+**Professor/Staff** use the same borrower pages as students.
+
+**Maintenance**
+- Opens the Maintenance list, filters lockers by status, building and floor, finds Expired lockers to report, and switches an unassigned locker between Available and Under Maintenance. Blocked changes are recorded in the activity log.
 
 **Administrator**
 - Sees a dashboard with locker usage and the requests that are waiting.
@@ -46,6 +51,12 @@ LockerLog replaces paper forms and manual lists for locker rentals. It has two k
 - Reads the activity log, which lists every action and every action that was blocked.
 
 **Coverage:** three buildings (COECSA, Sotero, and JPL) with 210 lockers in total.
+
+**Files and backup (Administrator)**
+- Exports the activity log and the locker list to CSV files (file output).
+- Imports lockers from a CSV file; bad rows are skipped and reported (file input).
+- Creates a JSON backup of all lockers, semesters, requests and assignments (object serialization) and restores it later (objects rebuilt and saved in one transaction).
+- Borrowers can download a text summary of their rental.
 
 **Other features**
 - Night mode, which can be switched on the login page, in the renter menu, and in the administrator settings.
@@ -81,6 +92,7 @@ The life of one locker rental looks like this:
 | Layer | Technology | Role |
 |---|---|---|
 | Backend | Python 3 with Flask | Routes, login, role checks |
+| Domain classes | Python (abc, dataclasses) | User hierarchy, Factory, Strategy, serializable records |
 | Templates | Jinja2 | Builds the HTML pages on the server |
 | Database | MySQL 8.0.16 or newer | Stores all data and enforces the business rules |
 | Styling | Tailwind CSS (Play CDN) and custom CSS | Page layout and the Christmas theme, including night mode |
@@ -129,18 +141,23 @@ This installs Flask and the MySQL connector.
 
 This creates a database named `lockerlog` with all of its tables. If MySQL is installed in a different folder, change the path to match.
 
-**Step 4. Load the starting data**
+**Step 4. Create your settings file**
+
+Copy `.env.example` to `.env` and fill it in (`SECRET_KEY`, `DB_PASSWORD`, `ADMIN_PASSWORD`). The `.env` file is git-ignored. No password or secret key is stored in the source code.
+
+**Step 4b. Load the starting data**
 
 ```powershell
-python seed.py
+python seed.py          # lockers, semesters and one administrator (password from ADMIN_PASSWORD)
+python seed.py --demo   # also adds Student, Professor/Staff and Maintenance test accounts
 ```
 
-This adds the 210 lockers, two semesters, and the sample accounts. The terminal should print `Seeded.`
+The terminal should print `Seeded.` Use `--demo` only for testing and the live demo.
 
 **Step 5. Start the application**
 
 ```powershell
-flask --app app run --debug
+flask --app app run
 ```
 
 Open **http://127.0.0.1:5000** in your browser. Keep the terminal running while you use the application. Press `Ctrl + C` in the terminal to stop it. To run other commands while the application is running, open a second terminal with the **+** button.
@@ -149,12 +166,14 @@ Open **http://127.0.0.1:5000** in your browser. Keep the terminal running while 
 
 ## Sample Accounts
 
+Created only by `python seed.py --demo`. They are for local testing and the demo, never for production.
+
 | Role | School ID | Password |
 |---|---|---|
-| Administrator | `ADM-0001` | `Admin#12345` |
-| Student (renter) | `2025-2-00001` | `Student#123` |
-
-These accounts are for local testing only.
+| Administrator | `ADM-0001` | the value of `ADMIN_PASSWORD` (or the one printed by `seed.py`) |
+| Student | `2025-2-00001` | `Student#123` |
+| Professor/Staff | `EMP-0001` | `Prof#12345` |
+| Maintenance | `MNT-0001` | `Maint#12345` |
 
 ---
 
@@ -171,24 +190,7 @@ These accounts are for local testing only.
 
 ## Using a MySQL Password
 
-If your MySQL `root` user has a password:
-
-1. In Step 3, add `-p` after `-u root` and type the password when prompted.
-2. In Steps 4 and 5, the terminal asks `MySQL password for root@localhost:` once. Type the password (nothing is shown while typing) and press Enter. If it is wrong, it asks again, up to four times.
-
-The application looks for the password in this order:
-
-1. The `DB_PASSWORD` environment variable.
-2. A file named `.db_password` in the project folder.
-3. A prompt in the terminal.
-
-A password that works when typed at the prompt is saved to `.db_password`, so later runs do not ask again. This file is excluded from Git by `.gitignore`. Do not share it or add it to a zip file you send to others.
-
-To set the password for the current terminal session only:
-
-```powershell
-$env:DB_PASSWORD = 'your-password'
-```
+Put the password in `.env` as `DB_PASSWORD=...` (or set the `DB_PASSWORD` environment variable). If MySQL refuses the password, the application asks for it once in the terminal. A typed password is kept in memory only and is never written to a file. In Step 3, add `-p` after `-u root` if your root user has a password.
 
 ---
 
@@ -283,14 +285,18 @@ Passwords are stored as hashes, never as plain text. MySQL has no partial indexe
 | Path | Purpose |
 |---|---|
 | `app.py` | Flask routes and role checks |
-| `models.py` | User classes: Student (renter) and Administrator, each with its own permissions |
+| `models.py` | Abstract `User` and its subclasses (Student, ProfessorStaff, Maintenance, Administrator), `UserFactory`, and the serializable records (Locker, Semester, RentalRequest, Assignment) |
 | `db.py` | Database connection and query helpers |
 | `config.py` | Settings and the MySQL password lookup |
 | `schema.sql` | Database tables and constraints |
 | `seed.py` | Starting data: lockers, semesters, and sample accounts |
 | `requirements.txt` | Python packages to install |
 | `services/rentals.py` | Request, approval, cancellation, release, expiry, and maintenance logic |
-| `services/fees.py` | Daily rate and fee computation |
+| `services/fees.py` | Daily rate, fee computation and the rental plan strategies |
+| `services/backup.py` | JSON backup and restore of objects |
+| `services/exports.py` | CSV export and import, text summary |
+| `tests/` | pytest tests (unit tests and end-to-end tests) |
+| `.env.example` | Template for the local settings file |
 | `services/campus.py` | Campus map data: building outlines and locker status groups |
 | `templates/` | HTML pages (Jinja2 with Tailwind classes), including the `admin/` pages |
 | `static/css/` | Custom styles, including `dark.css` for night mode |
@@ -308,12 +314,12 @@ Passwords are stored as hashes, never as plain text. MySQL has no partial indexe
 | `Can't connect to MySQL server` | MySQL is not running. Start it from `services.msc` (usually named `MySQL80`) |
 | `Unknown database 'lockerlog'` | Repeat Step 3 |
 | `ModuleNotFoundError` | Repeat Step 2 |
-| `flask` is not recognized | Run `python -m flask --app app run --debug` instead |
+| `flask` is not recognized | Run `python -m flask --app app run` instead |
 | `python` is not recognized | Reinstall Python, tick "Add Python to PATH", then restart VS Code |
 | Terminal is not in the project folder | Use **File, Open Folder**, select the project folder, then open a new terminal |
 | Invalid login with the correct password | The seed did not run. Repeat Step 4 |
 | Page appears unstyled | Check your internet connection. Tailwind CSS is loaded from a CDN |
-| The saved MySQL password is wrong or old | Delete the `.db_password` file and start the application again |
+| The MySQL password is wrong | Fix `DB_PASSWORD` in `.env`, or type it when the terminal asks |
 
 ---
 
@@ -322,6 +328,18 @@ Passwords are stored as hashes, never as plain text. MySQL has no partial indexe
 - The semester dates in `seed.py` are placeholders. Replace them with the real academic calendar, either in `seed.py` or on the Settings page.
 - The default rate is 5.00 per day. An administrator can change it on the Settings page.
 - Tailwind CSS is loaded through the Play CDN, which is intended for development. For production, build a static CSS file with the Tailwind CLI.
-- The sample accounts, the default `SECRET_KEY` in `config.py`, and the empty database password are for local development only. Before deploying, set a strong `SECRET_KEY` through the environment, create real accounts, and use a protected database user.
+- `SECRET_KEY`, the database password and the administrator password come from `.env` or the environment. Set a fixed `SECRET_KEY` in production so sessions survive a restart. Use a protected database user instead of `root`. Never zip or commit `.env`, `backups/` or `exports/`.
 - Expired assignments are updated whenever an administrator opens the dashboard or the Lockers page. For a large deployment, run this check on a schedule instead.
-- The `.db_password` file contains a database password in plain text. Keep it out of Git and out of any zip you share.
+- `backups/` and `exports/` are created automatically and are git-ignored.
+
+---
+
+## Running the tests
+
+```powershell
+pip install pytest
+python -m pytest tests -v                      # unit tests (no database needed)
+$env:LOCKERLOG_TEST_DB='1'; $env:DB_NAME='lockerlog_test'; python -m pytest tests -v   # adds end-to-end tests
+```
+
+The end-to-end tests rebuild the `lockerlog_test` database, never `lockerlog`.

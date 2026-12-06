@@ -1,9 +1,40 @@
 import calendar
+from abc import ABC, abstractmethod
 from datetime import date, timedelta
 from decimal import Decimal
-from db import query
 
-PLANS = ("Semester", "Monthly")      # how a locker can be rented
+
+def query(*args, **kwargs):          # imported lazily so the pure fee logic can be tested without a database
+    from db import query as _query
+    return _query(*args, **kwargs)
+
+
+class RentalPlan(ABC):
+    """Strategy pattern: each rental plan decides its own end date.
+    compute_assignment() works with any RentalPlan and never checks which one it got."""
+    NAME = ""
+
+    @abstractmethod
+    def end_date(self, start, semester_end, months=None):
+        """Last day of the rental."""
+
+
+class SemesterPlan(RentalPlan):
+    NAME = "Semester"
+
+    def end_date(self, start, semester_end, months=None):
+        return semester_end
+
+
+class MonthlyPlan(RentalPlan):
+    NAME = "Monthly"
+
+    def end_date(self, start, semester_end, months=None):
+        return min(semester_end, add_months(start, months) - timedelta(days=1))
+
+
+PLAN_STRATEGIES = {p.NAME: p() for p in (SemesterPlan, MonthlyPlan)}
+PLANS = tuple(PLAN_STRATEGIES)        # how a locker can be rented
 
 
 def get_rate_per_day():
@@ -37,8 +68,7 @@ def compute_assignment(semester, approval_date, rate_per_day, months=None):
     start = max(approval_date, sem_start)
     if start >= sem_end:
         raise ValueError("Semester has already ended")
-    end = sem_end
-    if months:
-        end = min(sem_end, add_months(start, months) - timedelta(days=1))
+    plan = PLAN_STRATEGIES["Monthly" if months else "Semester"]
+    end = plan.end_date(start, sem_end, months)
     days = (end - start).days + 1
     return start, end, days, (rate_per_day * days).quantize(Decimal("0.01"))
